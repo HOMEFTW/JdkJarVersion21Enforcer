@@ -110,21 +110,23 @@ public class CommonProxy {
                 // still try, in case the operator runs the server with a desktop attached.
                 if (cfg.showRestartPopupAfterPatch) {
                     StringBuilder popup = new StringBuilder();
-                    popup.append("JDK Jar Version 21 Enforcer just generated the following parallel start scripts:\n");
+                    popup.append("已生成以下启动脚本副本（原文件未修改）：\n")
+                        .append("Generated parallel start scripts (originals unchanged):\n");
                     for (Path p : outcome.patchedFiles) {
                         popup.append("  - ")
                             .append(p)
                             .append('\n');
                     }
-                    popup.append(
-                        "\nThe original scripts were left untouched.\nStop the server and relaunch using one of the generated scripts.\n\n"
-                            + "(You can disable this popup by setting ")
+                    popup
+                        .append(
+                            "\n请停止服务器，并使用上述新脚本重新启动。\n" + "Stop the server and relaunch using one of these scripts.\n\n"
+                                + "关闭此提醒 / Disable this reminder: ")
                         .append(Config.KEY_SHOW_RESTART_POPUP)
                         .append("=false in\nconfig/")
                         .append(Config.FILE_NAME)
-                        .append(".)");
+                        .append('.');
                     RestartPopup.showRestartReminder(
-                        JdkJarVersion21Enforcer.MOD_NAME + " — Restart required",
+                        JdkJarVersion21Enforcer.MOD_NAME + " — 需要重启 / Restart required",
                         popup.toString());
                 }
                 break;
@@ -138,7 +140,7 @@ public class CommonProxy {
                         + JarVersionPropertyEnforcer.PROPERTY_NAME
                         + "="
                         + JarVersionPropertyEnforcer.REQUIRED_VERSION
-                        + "` or `-javaagent:<this jar>` to your start command manually.");
+                        + "` to your JVM startup command manually.");
                 break;
             case ERROR:
             default:
@@ -211,12 +213,11 @@ public class CommonProxy {
             + " but "
             + JarVersionPropertyEnforcer.REQUIRED_FEATURE_VERSION
             + " was requested. The system property was set too late to take effect."
-            + " To make it actually work, add `-javaagent:<path-to-this-jar.jar>` to your JVM arguments,"
-            + " or pass `-D"
+            + " 请添加以下 JVM 启动参数并重启 / Add this JVM startup argument and restart: `-D"
             + JarVersionPropertyEnforcer.PROPERTY_NAME
             + "="
             + JarVersionPropertyEnforcer.REQUIRED_VERSION
-            + "` directly. This jar is itself a valid Java Agent.";
+            + "`.";
     }
 
 }

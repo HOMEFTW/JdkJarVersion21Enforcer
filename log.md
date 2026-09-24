@@ -1,5 +1,35 @@
 # 开发日志
 
+## 2026-09-24：v0.6.0 发布准备
+
+- 用户授权升级版本、提交并推送 GitHub，同时上传 JAR 与重写 README。
+- 版本：`modVersion` 升至 0.6.0；README 按安装、启动方式、实际生效验证、配置、排障与验证范围重写，并补充英文摘要。兼容性文档和上下文同步更新。
+- 验证：`gradlew.bat build --offline --no-daemon -PautoUpdateBuildScript=false` 成功，含 Spotless 和 104 + 6 + 6 项测试；Java 25 双版本兼容性测试也通过。
+- 发布产物：`jdkjarversion21enforcer-0.6.0.jar`，SHA-256 `600373e0d5452b12f29f6779276c61f3eed49f08bf145184d71821b6269e2120`；JAR 内 Tags 为 0.6.0、最高 class major 52，无测试依赖。
+- 计划上传 GitHub Release `v0.6.0`，附件为玩家 JAR 和 `SHA256SUMS.txt`；构建产物不提交进源码仓库。完整整合包实机验证限制已写入 README 与发布说明。
+
+## 2026-09-24：GTNH 2.8.4 / 2.9.0-beta-3 双版本支持
+
+- 需求：保留上一轮缺陷修复与中英双语提示，同一份 JAR 支持两个整合包版本。
+- 依据：核验两版官方 manifest 与对应 lwjgl3ify 标签源码。2.8.4 使用 lwjgl3ify 2.1.16 / RFB 1.0.11 / Gson 2.10.1；beta-3 使用 3.0.31 / 1.1.1 / 2.13.2。配置路径、customOptions 与 RFB blackboard 标记保持兼容，无需生产代码版本分支。
+- 实现：增加独立 compatibilityTest 源集、testGtnh284 / testGtnh29Beta3 任务并接入 check；依赖只用于验证，不进入发布包。保留较旧编译基线以避免破坏 2.8.4。README 和 docs/gtnh-compatibility.md 记录版本来源与命令。
+- 验证：104 项基础测试通过；两版各 6 项真实依赖测试，在 Java 21、Java 25 分别通过。覆盖真实配置 load/toJvmArgs、已有设置保留、默认值、幂等性、RFB blackboard、参数捕获、Tweaker 接口和系统类加载器定位；Java 21 跳过修复，Java 25 RFB 环境进入 headless 兜底。
+- 构建：`gradlew.bat spotlessApply build --offline --no-daemon -PautoUpdateBuildScript=false` 完整成功；`gradlew.bat testGtnh284 testGtnh29Beta3 --offline --no-daemon -PautoUpdateBuildScript=false -PcompatibilityJavaVersion=25` 成功。通过本机代理下载缓存后，上一轮 Spotless 限制已解除；代理未写入项目配置。
+- 产物：build/libs/jdkjarversion21enforcer-0.5.12.jar，SHA-256 `37cb5656523fa20638c9f59bf1bf545d7be70c736268d1c2bf906e45f2544810`。最高 class major 52，未混入 lwjgl3ify/RFB/Gson 或测试类。
+- 限制：未启动完整整合包客户端/服务器，自动验证不等同于进主菜单或进世界实测。未提交、推送或发布。
+
+## 2026-09-24：审查缺陷修复与启动提示中英双语
+
+- 修复：客户端只有在属性为 21 且 JarFile 实际版本为 21 时才跳过兜底；Agent 晚设置属性时正确告警，文档与弹窗改为推荐 JVM 启动参数 `-Djdk.util.jar.version=21`。
+- 修复：捕获参数、ProcessHandle 参数和完整重启命令不再输出原始值；实际传给子进程的参数不修改。
+- 修复：JAR 启动保留 `-jar` 与完整含空格路径，不用 Tweaker 参数覆盖包装器参数；服务端脚本只匹配行首可执行命令，避免破坏 `-javaagent:`，已有本 Agent 也仍补齐 `-D`。
+- 界面：主提示、手动配置提醒、服务端重启提醒的标题、说明和按钮均为中英双语；Agent 告警提供两种语言。
+- 回归：先在旧实现上确认 5 项新增测试失败；独立子进程复现属性误判后修复。测试运行时固定 Java 21，104 项测试全部通过。
+- 构建：`gradlew.bat test jar --offline --no-daemon -PautoUpdateBuildScript=false` 通过；`gradlew.bat build --offline --no-daemon -PautoUpdateBuildScript=false -PdisableSpotless=true` 通过，产物为 `build/libs/jdkjarversion21enforcer-0.5.12.jar`。
+- 独立验证：Zulu Java 25 下仅 Agent 告警且实际版本仍为 25；加启动 `-D` 后为 21；晚写属性仍进入 DIALOG_HEADLESS；中文/空格路径的 JAR 真实启动并派生子 JVM，子进程实际版本为 21 且参数保留。
+- 界面验证：Swing 离屏渲染主提示的四种配置状态及手动配置提示，中文、按钮和文本布局正常；未启动完整 GTNH 游戏，也未验证真实服务器启动。
+- 限制：Spotless 远程配置下载超时，格式工具未完成，构建时仅通过命令行临时禁用（项目默认配置未禁用）。没有提交、推送或发布。
+
 ## 2026-04-28: 去掉 classpath 过度收集策略，修复子进程 mod 重复加载（v0.5.12）
 
 ### 用户反馈（v0.5.11 终于跑到 mod loading 阶段了）

@@ -82,8 +82,8 @@ public final class Config {
             .append(c.autoPatchLwjgl3ifyConfig)
             .append('\n');
         sb.append('\n');
-        sb.append("# Server-side: when the running JVM does not already have -Djdk.util.jar.version=21\n");
-        sb.append("# or -javaagent:<jdkjarversion21enforcer-*.jar>, scan the working directory for known\n");
+        sb.append("# Server-side: when JarFile runtime version 21 is not effective,\n");
+        sb.append("# scan the working directory for known\n");
         sb.append("# start scripts (start.bat/sh, run.bat/sh, ...) and write a parallel\n");
         sb.append("# <name>-with-jdk-jar-21.<ext> file that injects the option. The original script is\n");
         sb.append("# never modified. Default: true.\n");
@@ -101,8 +101,8 @@ public final class Config {
             .append(c.showRestartPopupAfterPatch)
             .append('\n');
         sb.append('\n');
-        sb.append("# Client-side fallback when neither -javaagent nor -D was passed AND lwjgl3ify is\n");
-        sb.append("# not installed: open a modal Swing dialog with three options (Restart Now /\n");
+        sb.append("# Client-side fallback when JarFile runtime version 21 is not verified:\n");
+        sb.append("# open a modal Swing dialog with three options (Restart Now /\n");
         sb.append("# Skip / Don't ask again). Choosing \"Restart Now\" forks a fresh JVM with the\n");
         sb.append("# missing -Djdk.util.jar.version=21 added and terminates the current process.\n");
         sb.append("# Auto-skipped on headless environments. Default: true.\n");

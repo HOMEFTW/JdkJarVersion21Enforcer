@@ -34,6 +34,9 @@ class RelaunchPromptDialogTest {
         assertTrue(msg.contains("Apply & Restart Now"), msg);
         assertTrue(msg.contains("Skip"), msg);
         assertTrue(msg.contains("Don't ask again"), msg);
+        assertTrue(msg.contains("应用并重启"), msg);
+        assertTrue(msg.contains("本次跳过"), msg);
+        assertTrue(msg.contains("不再询问"), msg);
     }
 
     @Test

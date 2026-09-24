@@ -1,12 +1,16 @@
 # TODO 列表
 
 ## 当前计划
+- [x] 版本升级至 0.6.0，重写 README，完成发布 JAR 与 SHA-256 校验；本次 GitHub 发布沿用用户明确授权。
+- [x] 2026-09-24：同一 JAR 支持 2.8.4 / 2.9.0-beta-3；双版真实启动库的兼容性测试各 6 项，在 Java 21 / 25 均通过，基础测试 104 项通过。
+- [x] 通过本机代理补齐构建工具缓存，`spotlessApply build --offline` 完整通过，上一轮 Spotless 下载限制已解除。
+- [ ] 分别在完整 GTNH 2.8.4 / 2.9.0-beta-3 中确认启动到主菜单、Java 25 自动重启后实际版本 21，以及服务端脚本启动行为。
 - [ ] **v0.5.12 e2e**：父进程 log 出现 `[relaunch-cp] discovered N extra entries to prepend onto child -cp:` 其中 **N 是个位数**（之前是 156+） + `[main-args] using LaunchArgsCapture (...)` + 子进程不再报 `Found a duplicate mod` + 进主菜单 + 自检 EFFECTIVE。
-- [ ] 推送代码到 `https://github.com/HOMEFTW/JdkJarVersion21Enforcer`。
-- [ ] 创建 `v0.5.12` GitHub Release 并上传新打包 jar；Release Notes 总结 fork 子 JVM 修复链：v0.5.5 (RFB jar) / 0.5.6 (诊断日志) / 0.5.7 (中文路径) / 0.5.8 (含空格 args) / 0.5.9 (-jar 模式) / 0.5.10 (Java 9+ 模块) / 0.5.11 (Tweaker 捕获 args) / 0.5.12 (去掉过度收集策略)。
 - [ ] **GTNH 官方 RFB 整合包 e2e（v0.5.3）**：第一次启动 → log 看到 `[tweaker] Created config/lwjgl3ify-relauncher.json with -D... pre-filled` + 主对话框（标题 "Configure JVM startup arguments"）→ 点 "Apply & Restart Now" → 子进程 `JarFile.runtimeVersion().feature() == 21`。
 - [ ] **兜底弹窗 e2e**：装好 jar 后在主对话框选 "Skip this time" → 兜底弹窗 "Manual configuration reminder" 出现 → 内容包含 PrismLauncher / HMCL / 等说明。
-- [ ] 在装有 Java 22+ JDK 的机器上做端到端验证：`java -javaagent:.../jdkjarversion21enforcer-0.5.3.jar -cp ... Probe` 应输出 `JarFile.runtimeVersion().feature()=21`。
+- [x] 2026-09-24 Java 25 独立验证：仅加 Agent 实际版本仍为 25（现已正确告警）；传 `-Djdk.util.jar.version=21` 后为 21。已移除 Agent 必然生效的承诺。
+- [x] 修复属性误判、参数日志凭据泄露、`-jar` 重启模式与服务端脚本插入位置；104 项测试通过，中文/空格路径的 JAR 重启实测通过。
+- [x] 启动提示中英双语；主提示四种状态和手动配置提示完成离屏渲染检查。
 - [ ] 手工装机（独立启动器）+ lwjgl3ify e2e：第一次启动 → patcher 写 customOptions → 主对话框点 Apply 立即生效 → 第二次启动 lwjgl3ify Relauncher 直接读到 customOptions（不再弹我们的对话框）。
 - [ ] 手工装机（独立启动器）+ 无 lwjgl3ify config e2e：第一次启动 → patcher 创建骨架 → 主对话框点 Apply 立即生效。
 - [ ] 在真实服务端上跑服务端脚本补丁 e2e：放 jar → 第一次启动生成 `<原名>-with-jdk-jar-21.<ext>` → 用并行脚本启动 → 自检通过。

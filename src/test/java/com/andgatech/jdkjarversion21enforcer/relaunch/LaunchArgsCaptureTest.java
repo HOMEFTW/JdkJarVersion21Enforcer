@@ -17,6 +17,29 @@ import org.junit.jupiter.api.Test;
 
 class LaunchArgsCaptureTest {
 
+    @Test
+    void captureDoesNotLogCredentialsButPreservesLaunchArguments() {
+        String secret = "synthetic-secret-for-regression";
+        StringBuilder logged = new StringBuilder();
+        org.apache.logging.log4j.Logger logger = (org.apache.logging.log4j.Logger) java.lang.reflect.Proxy
+            .newProxyInstance(
+                getClass().getClassLoader(),
+                new Class<?>[] { org.apache.logging.log4j.Logger.class },
+                (proxy, method, args) -> {
+                    if (args != null) logged.append(Arrays.deepToString(args));
+                    return null;
+                });
+        LaunchArgsCapture
+            .capture(Arrays.asList("--accessToken", secret, "--session=" + secret), null, null, null, logger);
+        assertFalse(
+            logged.toString()
+                .contains(secret),
+            "Credentials must not appear in logs");
+        assertTrue(
+            LaunchArgsCapture.rebuildMainArgs()
+                .contains(secret));
+    }
+
     @BeforeEach
     void reset() {
         LaunchArgsCapture.resetForTesting();

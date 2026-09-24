@@ -115,10 +115,10 @@ class CorePluginAndProxyEnforcementTest {
     }
 
     @Test
-    void verificationWarnMessageGuidesUserToAddJavaagent() {
+    void verificationWarnMessageGuidesUserToAddStartupProperty() {
         String message = CommonProxy.verificationWarnMessage(22);
         assertTrue(message.contains("is 22"), message);
-        assertTrue(message.contains("-javaagent:"), message);
+        assertTrue(message.contains("-Djdk.util.jar.version=21"), message);
         assertTrue(message.contains(JarVersionPropertyEnforcer.PROPERTY_NAME), message);
     }
 }

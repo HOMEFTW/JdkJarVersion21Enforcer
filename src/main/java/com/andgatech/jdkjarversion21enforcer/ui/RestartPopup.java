@@ -55,7 +55,15 @@ public final class RestartPopup {
                     } catch (Throwable ignored) {
                         // Look-and-feel is best-effort; default L&F is fine.
                     }
-                    JOptionPane.showMessageDialog(null, message, title, JOptionPane.INFORMATION_MESSAGE);
+                    JOptionPane.showOptionDialog(
+                        null,
+                        message,
+                        title,
+                        JOptionPane.DEFAULT_OPTION,
+                        JOptionPane.INFORMATION_MESSAGE,
+                        null,
+                        new String[] { "知道了 / OK" },
+                        "知道了 / OK");
                 } catch (Throwable t) {
                     // Best-effort; never let a UI failure break Forge initialization.
                 }

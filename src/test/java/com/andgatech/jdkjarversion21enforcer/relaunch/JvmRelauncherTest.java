@@ -18,6 +18,34 @@ import org.junit.jupiter.api.Test;
 
 class JvmRelauncherTest {
 
+    @Test
+    void buildChildCommandPreservesJarLaunchWithSpaces() {
+        String jar = "C:\\Games\\GT New Horizons\\bootstrap.jar";
+        List<String> cmd = JvmRelauncher.buildChildCommand(
+            "java",
+            Collections.singletonList("-Djdk.util.jar.version=21"),
+            Collections.emptyList(),
+            jar,
+            jar + " nogui");
+        assertTrue(cmd.contains("-jar"), cmd.toString());
+        assertEquals(jar, cmd.get(cmd.indexOf("-jar") + 1));
+        assertEquals("nogui", cmd.get(cmd.size() - 1));
+    }
+
+    @Test
+    void jarLaunchDoesNotReplaceBootstrapArgumentsWithTweakerArguments() {
+        LaunchArgsCapture.capture(Arrays.asList("--username", "player"), null, null, "profile", null);
+        List<String> cmd = JvmRelauncher.buildChildCommand(
+            "java",
+            Collections.emptyList(),
+            Collections.emptyList(),
+            "bootstrap.jar",
+            "bootstrap.jar bootstrap-option");
+        assertTrue(cmd.contains("-jar"), cmd.toString());
+        assertEquals("bootstrap-option", cmd.get(cmd.size() - 1));
+        assertFalse(cmd.contains("--tweakClass"));
+    }
+
     @BeforeEach
     void resetCapturedLaunchArgs() {
         // Tests in this class invoke buildChildCommand, which now consults LaunchArgsCapture as

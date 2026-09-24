@@ -34,10 +34,8 @@ import cpw.mods.fml.relauncher.Side;
  * </ul>
  *
  * <p>
- * <b>Crucially, this method must not touch {@code java.util.jar.JarFile} reflectively</b> (see
- * the warning on {@link com.andgatech.jdkjarversion21enforcer.JarVersionPropertyEnforcer
- * #detectEffectiveJarRuntimeFeatureVersion()}) because doing so locks {@code RUNTIME_VERSION}
- * forever before our child JVM can be spawned.
+ * The service verifies JarFile's actual version. A fresh child JVM receives the -D option
+ * before its own JarFile initialization, independently of the parent process.
  */
 public final class JdkJarVersion21Tweaker implements ITweaker {
 

@@ -5,6 +5,47 @@ plugins {
     id 'com.gtnewhorizons.gtnhconvention'
 }
 
+// Keep the production artifact independent of either pack's lwjgl3ify/RFB implementation.
+// The same bytecode is checked against both packs in separate test JVMs.
+sourceSets {
+    compatibilityTest {
+        compileClasspath += sourceSets.main.output + configurations.testCompileClasspath
+        runtimeClasspath += output + sourceSets.main.output + configurations.testRuntimeClasspath
+    }
+}
+
+def supportedPacks = [
+    Gtnh284: [pack: '2.8.4', lwjgl3ify: '2.1.16', rfb: '1.0.11', gson: '2.10.1'],
+    Gtnh29Beta3: [pack: '2.9.0-beta-3', lwjgl3ify: '3.0.31', rfb: '1.1.1', gson: '2.13.2']
+]
+supportedPacks.each { suffix, versions ->
+    def packRuntime = configurations.create("compatibility${suffix}") {
+        canBeConsumed = false
+        transitive = false
+    }
+    dependencies.add(packRuntime.name, "com.github.GTNewHorizons:lwjgl3ify:${versions.lwjgl3ify}@jar")
+    dependencies.add(packRuntime.name, "com.gtnewhorizons.retrofuturabootstrap:RetroFuturaBootstrap:${versions.rfb}@jar")
+    dependencies.add(packRuntime.name, "com.google.code.gson:gson:${versions.gson}@jar")
+    def packTest = tasks.register("test${suffix}", Test) {
+        group = 'verification'
+        description = "Checks startup contracts against GTNH ${versions.pack} libraries."
+        useJUnitPlatform()
+        javaLauncher = javaToolchains.launcherFor {
+            languageVersion = JavaLanguageVersion.of(providers.gradleProperty('compatibilityJavaVersion').getOrElse('21'))
+        }
+        testClassesDirs = sourceSets.compatibilityTest.output.classesDirs
+        classpath = packRuntime + sourceSets.compatibilityTest.runtimeClasspath.filter {
+            !it.name.startsWith('gson-') && !it.name.startsWith('launchwrapper-')
+        }
+        systemProperty 'java.awt.headless', 'true'
+        systemProperty 'enforcer.compatibility.pack', versions.pack
+        systemProperty 'enforcer.compatibility.lwjgl3ify', versions.lwjgl3ify
+        systemProperty 'enforcer.compatibility.rfb', versions.rfb
+        systemProperty 'enforcer.compatibility.gson', versions.gson
+    }
+    tasks.named('check').configure { dependsOn(packTest) }
+}
+
 minecraft {
     extraRunJvmArguments.add("-Xmx4G")
     extraRunJvmArguments.add("-Xms4G")
@@ -13,16 +54,21 @@ minecraft {
 
 test {
     useJUnitPlatform()
+    // The compatibility probe needs a JVM that can actually report JarFile version 21.
+    javaLauncher = javaToolchains.launcherFor {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
     // Force headless so RestartPopup tests behave deterministically and so any accidental Swing
     // initialisation in main code doesn't open windows during CI.
     systemProperty 'java.awt.headless', 'true'
+    doFirst {
+        systemProperty 'enforcer.test.classpath', sourceSets.test.runtimeClasspath.asPath
+    }
 }
 
-// Make this jar usable as a Java Agent via `-javaagent:<jar>`. premain runs before any user
-// class touches java.util.jar.JarFile, so System.setProperty("jdk.util.jar.version", "21") issued
-// from the agent is guaranteed to influence JarFile.RUNTIME_VERSION. Loading the same jar as a
-// regular Forge mod (without -javaagent) does NOT have this guarantee because by the time FML
-// invokes the CoreMod, JarFile has already been initialized while scanning the mods folder.
+// Retain the Java Agent entry point for existing launch configurations. JarFile can already
+// be initialized before premain, so the agent verifies its best-effort update and warns on
+// failure. Use -Djdk.util.jar.version=21 at JVM startup for reliable enforcement.
 tasks.named('jar').configure {
     manifest {
         attributes(

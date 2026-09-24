@@ -8,6 +8,8 @@
  */
 dependencies {
     elytraModpackVersion {
+        // Compile against the older baseline; production has no direct GTNH mod dependency.
+        // build.gradle checks the same output against 2.8.4 and 2.9.0-beta-3 startup libraries.
         setGtnhVersion("2.8.4")
     }
 

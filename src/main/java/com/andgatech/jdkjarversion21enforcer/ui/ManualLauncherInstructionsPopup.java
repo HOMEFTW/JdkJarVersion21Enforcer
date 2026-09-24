@@ -30,48 +30,44 @@ public final class ManualLauncherInstructionsPopup {
      *
      * @param modName       title prefix
      * @param desiredOption e.g. {@code -Djdk.util.jar.version=21}
-     * @param jarFileName   the redistribution jar's file name (used in the {@code -javaagent:}
-     *                      example), or {@code null} to skip the agent example
      */
-    public static void show(String modName, String desiredOption, String jarFileName) {
+    public static void show(String modName, String desiredOption) {
         if (!RestartPopup.canShow()) return;
-        final String title = modName + " \u2014 Manual configuration reminder";
-        final String message = buildMessage(desiredOption, jarFileName);
+        final String title = modName + " — 手动配置提醒 / Manual configuration reminder";
+        final String message = buildMessage(desiredOption);
         SwingUtilities.invokeLater(() -> {
             try {
                 try {
                     UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
                 } catch (Throwable ignored) {}
-                JOptionPane.showMessageDialog(null, message, title, JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showOptionDialog(
+                    null,
+                    message,
+                    title,
+                    JOptionPane.DEFAULT_OPTION,
+                    JOptionPane.INFORMATION_MESSAGE,
+                    null,
+                    new String[] { "知道了 / OK" },
+                    "知道了 / OK");
             } catch (Throwable ignored) {
                 // never propagate UI failure
             }
         });
     }
 
-    static String buildMessage(String desiredOption, String jarFileName) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("This launch is running WITHOUT the JVM startup argument:\n\n")
-            .append("    ")
-            .append(desiredOption)
-            .append("\n\n")
-            .append("Minecraft 1.7.10 mods may behave incorrectly on Java 22+ in this state.\n\n")
-            .append("To fix this permanently outside the in-game dialog, add ONE of the following\n")
-            .append("to your launcher's JVM arguments:\n\n")
-            .append("    ")
-            .append(desiredOption)
-            .append("\n");
-        if (jarFileName != null && !jarFileName.isEmpty()) {
-            sb.append("        \u2014 or \u2014\n")
-                .append("    -javaagent:mods/")
-                .append(jarFileName)
-                .append("\n");
-        }
-        sb.append("\nCommon launchers:\n")
-            .append(
-                "  \u2022 PrismLauncher / MultiMC: Edit Instance \u2192 Settings \u2192 Java \u2192 JVM arguments\n")
-            .append("  \u2022 HMCL / PCL2 / BakaXL: Game JVM arguments\n")
-            .append("  \u2022 Vanilla launcher: Installations \u2192 More Options \u2192 JVM arguments\n");
-        return sb.toString();
+    static String buildMessage(String desiredOption) {
+        return "当前启动尚未确认以下参数生效：\n" + "This launch has not verified the following option as effective:\n\n    "
+            + desiredOption
+            + "\n\nJava 22+ 下可能出现模组兼容性问题。\n"
+            + "Mods may have compatibility issues on Java 22+.\n\n"
+            + "请将此参数添加到启动器的 JVM 参数中，然后重新启动游戏。\n"
+            + "Add this option to your launcher's JVM arguments, then restart the game.\n\n"
+            + "常见启动器 / Common launchers:\n"
+            + "PrismLauncher / MultiMC：实例 → 设置 → Java → JVM 参数\n"
+            + "    Edit Instance → Settings → Java → JVM arguments\n"
+            + "HMCL / PCL2 / BakaXL：游戏设置 → JVM 参数\n"
+            + "    Game settings → JVM arguments\n"
+            + "原版启动器 / Vanilla launcher：安装配置 → 更多选项 → JVM 参数\n"
+            + "    Installations → More Options → JVM arguments";
     }
 }

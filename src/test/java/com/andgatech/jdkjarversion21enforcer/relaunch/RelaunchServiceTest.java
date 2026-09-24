@@ -29,6 +29,53 @@ import com.andgatech.jdkjarversion21enforcer.integration.Lwjgl3ifyConfigPatcher;
  */
 class RelaunchServiceTest {
 
+    @Test
+    void lateAgentPropertyDoesNotSuppressFallback(@TempDir Path tmp) throws Exception {
+        String text = runPropertyProbe(tmp, "8");
+        assertTrue(text.contains("effective=8"), text);
+        assertTrue(text.contains("outcome=DIALOG_HEADLESS"), text);
+        assertTrue(text.contains("-Djdk.util.jar.version=21"), "Agent must explain the required startup option");
+        assertTrue(text.contains("WARNING"), "Agent must warn when its property is ineffective");
+    }
+
+    private String runPropertyProbe(Path tmp, String startupVersion) throws Exception {
+        Path output = tmp.resolve("probe.log");
+        Process child = new ProcessBuilder(
+            JvmRelauncher.currentJavaExecutable(),
+            "-Djava.awt.headless=true",
+            "-Djdk.util.jar.version=" + startupVersion,
+            "-cp",
+            System.getProperty("enforcer.test.classpath"),
+            LatePropertyProbe.class.getName(),
+            tmp.toString()).redirectErrorStream(true)
+                .redirectOutput(output.toFile())
+                .start();
+        try {
+            assertTrue(child.waitFor(30, java.util.concurrent.TimeUnit.SECONDS), "Probe timed out");
+            String text = new String(Files.readAllBytes(output), StandardCharsets.UTF_8);
+            assertEquals(0, child.exitValue(), text);
+            return text;
+        } finally {
+            child.destroyForcibly();
+        }
+    }
+
+    public static class LatePropertyProbe {
+
+        public static void main(String[] args) {
+            JarVersionPropertyEnforcer.detectEffectiveJarRuntimeFeatureVersion();
+            System.setProperty("java.specification.version", "22");
+            com.andgatech.jdkjarversion21enforcer.agent.JarVersionAgent.premain("");
+            System.out.println(
+                "effective=" + JarVersionPropertyEnforcer.detectEffectiveJarRuntimeFeatureVersion()
+                    .getAsInt());
+            Path gameDir = java.nio.file.Paths.get(args[0]);
+            System.out.println(
+                "outcome=" + RelaunchService
+                    .runClientFlow(gameDir, gameDir.resolve("config"), RelaunchService.Phase.PRE_INIT, null));
+        }
+    }
+
     private String originalJavaSpec;
     private String originalGuard;
     private String originalHandled;
@@ -84,15 +131,12 @@ class RelaunchServiceTest {
     }
 
     @Test
-    void propertyAlreadyOnCommandLineShortCircuits(@TempDir Path tmp) {
-        System.setProperty("java.specification.version", "22");
-        // Simulate -Djdk.util.jar.version=21 being on the JVM command line. This is what GTNH
-        // RFB integration packs effectively do (one way or another) and what users get when they
-        // manually pass the flag.
-        System.setProperty(JarVersionPropertyEnforcer.PROPERTY_NAME, JarVersionPropertyEnforcer.REQUIRED_VERSION);
-        RelaunchService.Outcome outcome = RelaunchService
-            .runClientFlow(tmp, tmp.resolve("config"), RelaunchService.Phase.TWEAKER, null);
-        assertEquals(RelaunchService.Outcome.SKIPPED_PROPERTY_ALREADY_SET, outcome);
+    void propertyAlreadyOnCommandLineShortCircuits(@TempDir Path tmp) throws Exception {
+        // JarFile caches its version. A live setProperty cannot simulate a startup argument.
+        String text = runPropertyProbe(tmp, "21");
+        assertTrue(text.contains("effective=21"), text);
+        assertTrue(text.contains("outcome=SKIPPED_PROPERTY_ALREADY_SET"), text);
+        assertFalse(text.contains("WARNING"), text);
     }
 
     @Test

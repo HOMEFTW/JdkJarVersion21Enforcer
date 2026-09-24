@@ -28,10 +28,8 @@ import com.andgatech.jdkjarversion21enforcer.ui.RestartPopup;
  * </ul>
  *
  * <p>
- * Both phases run the exact same logic; this class exists so we never have two copies. The
- * behaviour intentionally avoids touching {@code java.util.jar.JarFile} on the
- * {@link Phase#TWEAKER} path because doing so would lock {@code RUNTIME_VERSION} forever before
- * we get a chance to fork a child JVM.
+ * Both phases verify the actual JarFile runtime version. Checking it in this process does
+ * not affect a fresh child JVM, which receives the required property at startup.
  */
 public final class RelaunchService {
 
@@ -109,16 +107,10 @@ public final class RelaunchService {
             return Outcome.SKIPPED_RELAUNCHED_CHILD;
         }
         if (JarVersionPropertyEnforcer.REQUIRED_VERSION
-            .equals(System.getProperty(JarVersionPropertyEnforcer.PROPERTY_NAME))) {
-            // The launcher / integration pack already passed -Djdk.util.jar.version=21 on the JVM
-            // command line, which means JarFile.RUNTIME_VERSION will pick it up before we even
-            // reach Forge. There is nothing for us to do.
-            logger.info(
-                tag + "-D"
-                    + JarVersionPropertyEnforcer.PROPERTY_NAME
-                    + "="
-                    + JarVersionPropertyEnforcer.REQUIRED_VERSION
-                    + " was already supplied on the JVM command line; skipping all client-side fallback.");
+            .equals(System.getProperty(JarVersionPropertyEnforcer.PROPERTY_NAME))
+            && JarVersionPropertyEnforcer.detectEffectiveJarRuntimeFeatureVersion()
+                .orElse(-1) == JarVersionPropertyEnforcer.REQUIRED_FEATURE_VERSION) {
+            logger.info(tag + "Verified JarFile runtime version 21; skipping client-side fallback.");
             return Outcome.SKIPPED_PROPERTY_ALREADY_SET;
         }
         // v0.5.2: RFB mode is *not* a reason to skip. Real-world testing showed that GTNH
@@ -193,7 +185,7 @@ public final class RelaunchService {
                     + "=false). The current JVM will run without `"
                     + desiredOption
                     + "`.");
-            ManualLauncherInstructionsPopup.show(JdkJarVersion21Enforcer.MOD_NAME, desiredOption, null);
+            ManualLauncherInstructionsPopup.show(JdkJarVersion21Enforcer.MOD_NAME, desiredOption);
             return Outcome.DIALOG_DISABLED;
         }
         if (cfg.prelaunchRelaunchSuppressed) {
@@ -203,7 +195,7 @@ public final class RelaunchService {
                     + "=true). The current JVM will run without `"
                     + desiredOption
                     + "`.");
-            ManualLauncherInstructionsPopup.show(JdkJarVersion21Enforcer.MOD_NAME, desiredOption, null);
+            ManualLauncherInstructionsPopup.show(JdkJarVersion21Enforcer.MOD_NAME, desiredOption);
             return Outcome.DIALOG_SUPPRESSED;
         }
         if (!RestartPopup.canShow()) {
@@ -235,7 +227,7 @@ public final class RelaunchService {
                             + desiredOption
                             + "`).");
                 }
-                ManualLauncherInstructionsPopup.show(JdkJarVersion21Enforcer.MOD_NAME, desiredOption, null);
+                ManualLauncherInstructionsPopup.show(JdkJarVersion21Enforcer.MOD_NAME, desiredOption);
                 return Outcome.DIALOG_RESTART_RETURNED;
             case SUPPRESS_FOREVER:
                 cfg.prelaunchRelaunchSuppressed = true;
@@ -253,7 +245,7 @@ public final class RelaunchService {
                             + t.getMessage()
                             + ". The dialog will appear again next launch.");
                 }
-                ManualLauncherInstructionsPopup.show(JdkJarVersion21Enforcer.MOD_NAME, desiredOption, null);
+                ManualLauncherInstructionsPopup.show(JdkJarVersion21Enforcer.MOD_NAME, desiredOption);
                 return Outcome.DIALOG_SUPPRESS_FOREVER;
             case SKIP_ONCE:
             default:
@@ -261,7 +253,7 @@ public final class RelaunchService {
                     tag + "User skipped relaunch this time; game will run without `"
                         + desiredOption
                         + "`. Compatibility issues are likely on Java 22+.");
-                ManualLauncherInstructionsPopup.show(JdkJarVersion21Enforcer.MOD_NAME, desiredOption, null);
+                ManualLauncherInstructionsPopup.show(JdkJarVersion21Enforcer.MOD_NAME, desiredOption);
                 return Outcome.DIALOG_SKIPPED_ONCE;
         }
     }

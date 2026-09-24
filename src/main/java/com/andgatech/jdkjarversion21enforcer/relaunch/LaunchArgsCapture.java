@@ -58,15 +58,12 @@ public final class LaunchArgsCapture {
         captured = true;
         if (logger != null) {
             logger.info(
-                "[launch-args] captured at Tweaker stage: profile={}, gameDir={}, assetsDir={}, tweakers={}, nonOptions ({} tokens):",
+                "[launch-args] captured at Tweaker stage: profile={}, gameDir={}, assetsDir={}, tweakers={}, nonOptions ({} tokens; values omitted for privacy)",
                 profile,
                 gameDirPath,
                 assetsDirPath,
                 tweakClassNames,
                 nonOptionArgs.size());
-            for (int i = 0; i < nonOptionArgs.size(); i++) {
-                logger.info("[launch-args]     nonOpt[{}] = {}", i, nonOptionArgs.get(i));
-            }
         }
     }
 

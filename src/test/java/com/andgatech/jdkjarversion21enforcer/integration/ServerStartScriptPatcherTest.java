@@ -15,6 +15,24 @@ import org.junit.jupiter.api.io.TempDir;
 class ServerStartScriptPatcherTest {
 
     @Test
+    void insertsBeforeAgentAndLeavesJavaNamesInArgumentsUntouched() {
+        String input = "java -javaagent:authlib-injector.jar -Djava.library.path=lib -jar java-server.jar nogui";
+        assertEquals(
+            "java " + ServerStartScriptPatcher.D_OPTION + input.substring(4),
+            ServerStartScriptPatcher.injectDOption(input));
+    }
+
+    @Test
+    void skipsEchoAndHandlesExecWithQuotedJavaPath() {
+        String command = "exec \"$JAVA_HOME/bin/java\" -jar server.jar";
+        String input = "echo java -jar server.jar\n" + command;
+        assertEquals(
+            "echo java -jar server.jar\nexec \"$JAVA_HOME/bin/java\" " + ServerStartScriptPatcher.D_OPTION
+                + " -jar server.jar",
+            ServerStartScriptPatcher.injectDOption(input));
+    }
+
+    @Test
     void noScriptsFoundOnEmptyDir(@TempDir Path tmp) {
         ServerStartScriptPatcher.Outcome out = ServerStartScriptPatcher.run(tmp);
         assertEquals(ServerStartScriptPatcher.Result.NO_SCRIPTS_FOUND, out.result);
@@ -80,7 +98,7 @@ class ServerStartScriptPatcherTest {
     }
 
     @Test
-    void skipsScriptsReferencingOurJar(@TempDir Path tmp) throws IOException {
+    void addsStartupPropertyEvenWhenOurAgentIsPresent(@TempDir Path tmp) throws IOException {
         Path orig = tmp.resolve("start.sh");
         Files.write(
             orig,
@@ -88,8 +106,11 @@ class ServerStartScriptPatcherTest {
                 .getBytes(StandardCharsets.UTF_8));
 
         ServerStartScriptPatcher.Outcome out = ServerStartScriptPatcher.run(tmp);
-        assertEquals(ServerStartScriptPatcher.Result.ALREADY_OK, out.result);
-        assertFalse(Files.exists(tmp.resolve("start-with-jdk-jar-21.sh")));
+        assertEquals(ServerStartScriptPatcher.Result.PATCHED, out.result);
+        String patched = new String(
+            Files.readAllBytes(tmp.resolve("start-with-jdk-jar-21.sh")),
+            StandardCharsets.UTF_8);
+        assertTrue(patched.contains("java " + ServerStartScriptPatcher.D_OPTION + " -javaagent:"));
     }
 
     @Test

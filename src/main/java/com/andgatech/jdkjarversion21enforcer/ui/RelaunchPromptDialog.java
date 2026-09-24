@@ -78,7 +78,7 @@ public final class RelaunchPromptDialog {
                 UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
             } catch (Throwable ignored) {}
 
-            String[] options = { "Apply & Restart Now (recommended)", "Skip this time", "Don't ask again" };
+            String[] options = { "应用并重启 / Restart Now", "本次跳过 / Skip", "不再询问 / Don't ask again" };
             String message = buildMessage(
                 javaSpecificationVersion,
                 desiredOption,
@@ -88,7 +88,7 @@ public final class RelaunchPromptDialog {
             int choice = JOptionPane.showOptionDialog(
                 null,
                 message,
-                modName + " \u2014 Configure JVM startup arguments",
+                modName + " — 配置启动参数 / Configure JVM startup arguments",
                 JOptionPane.YES_NO_CANCEL_OPTION,
                 JOptionPane.QUESTION_MESSAGE,
                 null,
@@ -114,41 +114,44 @@ public final class RelaunchPromptDialog {
         StringBuilder sb = new StringBuilder();
         sb.append("Java ")
             .append(javaSpecificationVersion)
-            .append(" was detected, but the following JVM startup argument is not yet active:\n\n")
-            .append("    ")
+            .append("：以下启动参数尚未确认生效。\n")
+            .append("The following JVM startup option is not yet verified as effective:\n\n    ")
             .append(desiredOption)
-            .append("\n\n")
-            .append("Without it, Minecraft 1.7.10 mods may break in subtle ways on Java 22+.\n\n");
-        sb.append("Persistent configuration status:\n");
+            .append("\n\n缺少此参数时，Java 22+ 可能出现模组兼容性问题。\n")
+            .append("Without it, mods may have compatibility issues on Java 22+.\n\n")
+            .append("后续启动配置 / Persistent configuration:\n");
         switch (patcherStatus) {
             case CREATED:
-                sb.append(
-                    "  \u2022 lwjgl3ify-relauncher.json was missing; a fresh one was just\n    created with the option pre-filled. Future non-RFB launches will\n    apply it automatically.\n\n");
+                sb.append("已创建 lwjgl3ify 配置并写入参数。\n")
+                    .append("lwjgl3ify config was created with the option.\n");
                 break;
             case APPLIED:
-                sb.append(
-                    "  \u2022 The option was just appended to lwjgl3ify-relauncher.json. Future\n    non-RFB launches will apply it automatically.\n\n");
+                sb.append("已将参数追加到 lwjgl3ify 配置。\n")
+                    .append("The option was appended to lwjgl3ify config.\n");
                 break;
             case ALREADY_PRESENT:
-                sb.append(
-                    "  \u2022 lwjgl3ify-relauncher.json already contains the option. The current\n    JVM, however, was not started with it.\n\n");
+                sb.append("lwjgl3ify 配置已包含参数，但当前进程尚未生效。\n")
+                    .append("lwjgl3ify config already contains the option; this JVM is not verified.\n");
                 break;
             case NO_CONFIG_OR_ERROR:
             default:
-                sb.append(
-                    "  \u2022 lwjgl3ify config could not be written. Persistent configuration\n    via lwjgl3ify is not available right now.\n\n");
+                sb.append("lwjgl3ify 配置未写入（已禁用或写入失败）。\n")
+                    .append("lwjgl3ify config could not be written or patching is disabled.\n");
                 break;
         }
-        sb.append("What would you like to do for the CURRENT launch?\n\n")
-            .append(
-                "  \u2022 Apply & Restart Now (recommended): re-launch this game in a child JVM\n    with the option set, so this very session has it.\n")
-            .append(
-                "  \u2022 Skip this time: continue this launch without the option (compatibility\n    issues likely). A reminder window will explain how to add it manually.\n")
-            .append("  \u2022 Don't ask again: suppress this dialog permanently by writing\n    ")
-            .append(suppressKey)
-            .append("=true into config/")
+        sb.append("该配置仅在 lwjgl3ify 的非 RFB 重启流程中使用。\n")
+            .append("This config is used only by the non-RFB lwjgl3ify relauncher.\n\n")
+            .append("应用并重启（推荐）：用新进程使本次启动生效。\n")
+            .append("Apply & Restart Now (recommended): restart with the required option.\n")
+            .append("本次跳过：继续启动，并显示手动配置说明。\n")
+            .append("Skip this time: continue and show manual setup instructions.\n")
+            .append("不再询问：关闭重启询问；仍会显示手动配置提醒。\n")
+            .append("Don't ask again: disable this prompt; manual reminders will still appear.\n\n")
+            .append("恢复询问 / To re-enable: config/")
             .append(configFileName)
-            .append(". The reminder window will still\n    be shown once.");
+            .append("\n    ")
+            .append(suppressKey)
+            .append("=false");
         return sb.toString();
     }
 }

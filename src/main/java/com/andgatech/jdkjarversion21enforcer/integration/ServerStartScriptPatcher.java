@@ -21,8 +21,7 @@ import java.util.regex.Pattern;
  * deliberately conservative:
  * <ul>
  * <li>Only known script names are considered.</li>
- * <li>Scripts that already contain {@code -Djdk.util.jar.version=21} or reference our jar
- * (heuristic on {@code jdkjarversion21enforcer}) are skipped.</li>
+ * <li>Scripts that already contain {@code -Djdk.util.jar.version=21} are skipped.</li>
  * <li>Existing parallel files are skipped (no overwrite).</li>
  * <li>Comment lines (#, ::, REM, //) are skipped.</li>
  * <li>Only lines that look like a real Java command line ({@code -jar} or {@code .jar}) are
@@ -48,9 +47,12 @@ public final class ServerStartScriptPatcher {
             "ServerStart.bat",
             "ServerStart.sh"));
 
-    // \w doesn't include `.`, so `\bjava\w*\b` would only match `java` in `java.exe`. The
-    // optional `(?:\.exe)?` ensures we cover the Windows quoted-path case too.
-    private static final Pattern JAVA_TOKEN = Pattern.compile("\\bjava\\w*(?:\\.exe)?\\b");
+    // Only match the command at the beginning of a line, never javaagent / java.library.path
+    // in arguments or a Java command printed by echo. Quoted executable paths may contain spaces.
+    private static final Pattern JAVA_COMMAND = Pattern.compile(
+        "^\\s*@?(?:(?:call|exec)\\s+)?(?:\"(?:[^\"\\r\\n]*[/\\\\])?javaw?(?:\\.exe)?\""
+            + "|'(?:[^'\\r\\n]*[/\\\\])?javaw?(?:\\.exe)?'|(?:[^\\s\"']*[/\\\\])?javaw?(?:\\.exe)?)(?=\\s|$)",
+        Pattern.CASE_INSENSITIVE);
 
     private ServerStartScriptPatcher() {}
 
@@ -84,7 +86,7 @@ public final class ServerStartScriptPatcher {
             anyFound = true;
             try {
                 String content = new String(Files.readAllBytes(orig), StandardCharsets.UTF_8);
-                if (content.contains(D_OPTION) || content.contains("jdkjarversion21enforcer")) {
+                if (content.contains(D_OPTION)) {
                     skipped.add(orig);
                     continue;
                 }
@@ -127,15 +129,9 @@ public final class ServerStartScriptPatcher {
             String stripped = stripCarriageReturn(rawLine);
             if (isCommentOrBlank(stripped)) continue;
             if (!looksLikeJavaInvocation(stripped)) continue;
-            Matcher m = JAVA_TOKEN.matcher(stripped);
-            int lastEnd = -1;
-            while (m.find()) lastEnd = m.end();
-            if (lastEnd < 0) continue;
-            int insertPos = lastEnd;
-            // Skip a possible closing quote right after the java token (e.g. "java.exe").
-            if (insertPos < stripped.length() && stripped.charAt(insertPos) == '"') {
-                insertPos++;
-            }
+            Matcher m = JAVA_COMMAND.matcher(stripped);
+            if (!m.find()) continue;
+            int insertPos = m.end();
             String patched = stripped.substring(0, insertPos) + " " + D_OPTION + stripped.substring(insertPos);
             // Preserve original CR if present.
             if (rawLine.endsWith("\r")) {
@@ -167,7 +163,7 @@ public final class ServerStartScriptPatcher {
     }
 
     private static boolean looksLikeJavaInvocation(String line) {
-        if (!JAVA_TOKEN.matcher(line)
+        if (!JAVA_COMMAND.matcher(line)
             .find()) return false;
         return line.contains("-jar") || line.contains(".jar");
     }

@@ -98,10 +98,7 @@ public final class JvmRelauncher {
             currentMainCommand(),
             logger);
         if (logger != null) {
-            logger.info("Relaunch: forking child JVM. Full command:");
-            for (int i = 0; i < command.size(); i++) {
-                logger.info("    [{}] {}", i, command.get(i));
-            }
+            logger.info("Relaunch: forking child JVM ({} tokens; values omitted for privacy).", command.size());
         }
         Path stdoutLog = resolveRelaunchLog(gameDir, "jdkjarversion21enforcer-relaunch-stdout.log");
         Path stderrLog = resolveRelaunchLog(gameDir, "jdkjarversion21enforcer-relaunch-stderr.log");
@@ -279,12 +276,12 @@ public final class JvmRelauncher {
         // ProcessHandle.info().arguments(), which on Java 9+ returns the OS-level argv with token
         // boundaries intact; if it is unavailable (Windows can refuse) we fall back to the legacy
         // split.
-        appendMainClassAndArgs(cmd, mainCommand, logger);
+        appendMainClassAndArgs(cmd, mainCommand, classpath, logger);
 
         return cmd;
     }
 
-    static void appendMainClassAndArgs(List<String> cmd, String mainCommand, Logger logger) {
+    static void appendMainClassAndArgs(List<String> cmd, String mainCommand, String classpath, Logger logger) {
         if (mainCommand == null || mainCommand.isEmpty()) return;
         // The main class is whatever comes before the first space in sun.java.command. The space
         // is unambiguous here because main class names cannot contain spaces.
@@ -292,13 +289,25 @@ public final class JvmRelauncher {
         String mainClass = (firstSpace < 0) ? mainCommand : mainCommand.substring(0, firstSpace);
         if (mainClass.isEmpty()) return;
 
+        // In -jar mode java.class.path is the JAR path, including any spaces. Preserve the
+        // launcher mode instead of treating that path as a Java class name.
+        if (classpath != null && classpath.toLowerCase(Locale.ROOT)
+            .endsWith(".jar") && (mainCommand.equals(classpath) || mainCommand.startsWith(classpath + " "))) {
+            mainClass = classpath;
+        }
+        boolean jarLaunch = mainClass.toLowerCase(Locale.ROOT)
+            .endsWith(".jar");
+        if (jarLaunch) {
+            cmd.add("-jar");
+            firstSpace = mainCommand.length() > mainClass.length() ? mainClass.length() : -1;
+        }
         cmd.add(mainClass);
 
         // PRIORITY 1: args we captured at LaunchWrapper Tweaker stage. This is the most reliable
         // source on Windows where Process Handle.info() is often denied by the OS, and on any
         // launcher that quotes args containing spaces (e.g. `--version "GT New Horizons 2.8.4"`).
         List<String> capturedArgs = LaunchArgsCapture.rebuildMainArgs();
-        if (capturedArgs != null && !capturedArgs.isEmpty()) {
+        if (!jarLaunch && capturedArgs != null && !capturedArgs.isEmpty()) {
             cmd.addAll(capturedArgs);
             if (logger != null) logger.info(
                 "[main-args] using LaunchArgsCapture (captured at Tweaker stage) for main args ({} tokens, all quote boundaries preserved)",
@@ -407,10 +416,9 @@ public final class JvmRelauncher {
                 return null;
             }
             if (logger != null) {
-                logger.info("[main-args] ProcessHandle.info().arguments() returned {} OS-level tokens:", args.length);
-                for (int i = 0; i < args.length; i++) {
-                    logger.info("[main-args]     args[{}] = {}", i, args[i]);
-                }
+                logger.info(
+                    "[main-args] ProcessHandle.info().arguments() returned {} tokens (values omitted for privacy)",
+                    args.length);
             }
             return args;
         } catch (Throwable t) {
@@ -455,13 +463,9 @@ public final class JvmRelauncher {
                     logger.info("[main-args] ProcessHandle.commandLine() returned null or empty string");
                 return null;
             }
-            if (logger != null) logger.info("[main-args] ProcessHandle.info().commandLine() = {}", cmdLine);
             String[] tokens = tokenizeCommandLine(cmdLine);
             if (logger != null) {
-                logger.info("[main-args] tokenized into {} tokens:", tokens.length);
-                for (int i = 0; i < tokens.length; i++) {
-                    logger.info("[main-args]     cmdline[{}] = {}", i, tokens[i]);
-                }
+                logger.info("[main-args] tokenized into {} tokens (values omitted for privacy)", tokens.length);
             }
             return tokens;
         } catch (Throwable t) {
