@@ -1,14 +1,14 @@
 # JDK Jar Version 21 Enforcer
 
-为 **GTNH 2.8.4 / 2.9.0-beta-3** 提供 Java 22+ 启动兼容性辅助：检查 `JarFile` 实际使用的多版本 JAR 档位，并在需要时引导游戏以 `-Djdk.util.jar.version=21` 重新启动。
+为 **GTNH 2.8.4 / 2.9.2** 提供 Java 22+ 启动兼容性辅助：检查 `JarFile` 实际使用的多版本 JAR 档位，并在需要时引导游戏以 `-Djdk.util.jar.version=21` 重新启动。
 
 **同一份 JAR 支持两个整合包版本，启动提示为中英双语。** 该参数只限制多版本 JAR 的版本选择，不会把 Java 25 变成 Java 21，也不能解决所有高版本 Java 兼容问题。
 
-[下载 v0.6.0](https://github.com/HOMEFTW/JdkJarVersion21Enforcer/releases/tag/v0.6.0) · [报告问题](https://github.com/HOMEFTW/JdkJarVersion21Enforcer/issues) · [双版本兼容性说明](docs/gtnh-compatibility.md)
+[下载 v0.6.1](https://github.com/HOMEFTW/JdkJarVersion21Enforcer/releases/tag/v0.6.1) · [报告问题](https://github.com/HOMEFTW/JdkJarVersion21Enforcer/issues) · [双版本兼容性说明](docs/gtnh-compatibility.md)
 
 ## 安装
 
-1. 从 Releases 下载 **`jdkjarversion21enforcer-0.6.0.jar`**。
+1. 从 Releases 下载 **`jdkjarversion21enforcer-0.6.1.jar`**。
 2. 关闭游戏，移除 `mods/` 中旧版本的本模组。
 3. 将新 JAR 放入对应游戏实例的 `mods/` 文件夹，再启动游戏。
 
@@ -17,7 +17,7 @@
 | 项目 | 范围 |
 |---|---|
 | Minecraft / Forge | 1.7.10 / 10.13.4.1614 |
-| GTNH | 2.8.4、2.9.0-beta-3 |
+| GTNH | 2.8.4、2.9.2 |
 | Java 22+ | 检查并提供修复流程；本次重点验证 Java 25 |
 | Java 21 及以下 | 不启用修复流程，不弹修复提示 |
 | 客户端 / 服务端 | 客户端提供重启提示；服务端可生成带参数的启动脚本副本 |
@@ -120,31 +120,31 @@ logs/jdkjarversion21enforcer-relaunch-stderr.log
 
 ## 验证范围与开发
 
-版本清单及源代码契约见 [兼容性说明](docs/gtnh-compatibility.md)。本项目保留旧版编译基线，通过两套独立测试 JVM 加载目标版本的真实启动库：
+版本清单及源代码契约见 [兼容性说明](docs/gtnh-compatibility.md)。默认整合包基线为 GTNH `2.9.2`，兼容测试分别加载两版对应的真实启动库：
 
 | GTNH | lwjgl3ify | RetroFuturaBootstrap | Gson |
 |---|---|---|---|
 | 2.8.4 | 2.1.16 | 1.0.11 | 2.10.1 |
-| 2.9.0-beta-3 | 3.0.31 | 1.1.1 | 2.13.2 |
+| 2.9.2 | 3.1.0 | 1.1.1 | 2.13.2 |
 
 ```bat
 :: 完整构建：单元测试、双版本兼容性测试、格式检查与打包
 gradlew.bat build
 
 :: 使用 Java 25 验证两个版本的启动库
-gradlew.bat testGtnh284 testGtnh29Beta3 -PcompatibilityJavaVersion=25
+gradlew.bat testGtnh284 testGtnh292 -PcompatibilityJavaVersion=25
 ```
 
 构建使用 Gradle Wrapper，测试默认使用 Java 21 toolchain。Java 25 验证需要可用的 Java 25 toolchain；依赖缓存齐备后可加 `--offline`。
 
-已完成 104 项基础测试，以及两版各 6 项真实依赖测试；兼容性组分别在 Java 21 / 25 下通过。另已验证 Java 25 中文/空格路径下的 JAR 重启，以及双语提示离屏布局。**尚未完成两套完整整合包的进主菜单、进世界或专服实机验收。**
+已完成 104 项基础测试，以及两版各 6 项真实依赖测试；兼容性组分别在 Java 21 和 25 下通过。**两套完整整合包的进主菜单、进世界和服务器启动尚未实测。**
 
-v0.6.0 重点修复实际版本误判、启动日志凭据泄露、`-jar` 重启模式和服务端脚本参数插入，并加入双版本验证与双语提示。历史记录见 [开发日志](log.md)。
+`v0.6.1` 将 `2.9.0-beta-3` 兼容目标更新至 `2.9.2`，保留 `2.8.4` 兼容检查和中英双语启动提示。历史记录见[开发日志](log.md)。
 
 ## English overview
 
-A startup compatibility helper for **GTNH 2.8.4 and 2.9.0-beta-3** on Minecraft 1.7.10. One JAR supports both packs, with Chinese/English startup dialogs.
+A startup compatibility helper targeting **GTNH 2.8.4 and 2.9.2** on Minecraft 1.7.10, with Chinese/English startup dialogs.
 
-Install `jdkjarversion21enforcer-0.6.0.jar` in `mods/`. For a permanent setup, add `-Djdk.util.jar.version=21` to the game's JVM arguments. On Java 22+, the mod can offer to restart the game with this option. Java 21 and older skip enforcement.
+Install `jdkjarversion21enforcer-0.6.1.jar` in `mods/`. For a permanent setup, add `-Djdk.util.jar.version=21` to the game's JVM arguments. On Java 22+, the mod can offer to restart the game with this option. Java 21 and older skip enforcement.
 
 Verify the actual `JarFile.runtimeVersion().feature()` value in the logs; setting a system property alone is insufficient. Java Agent loading is not a reliable replacement for the startup `-D` option. Automated tests cover both packs' real launcher libraries on Java 21 and 25; full modpack gameplay and dedicated-server validation remain pending.

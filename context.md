@@ -4,15 +4,15 @@
 - Mod Name: JDK Jar Version 21 Enforcer
 - Mod ID: jdkjarversion21enforcer
 - Package: `com.andgatech.jdkjarversion21enforcer`
-- Version: `0.6.0`
-- Target: MC 1.7.10 + GTNH 2.8.4 / 2.9.0-beta-3（同一份 JAR）
+- Version: `0.6.1`
+- Target: MC 1.7.10 + GTNH 2.9.2；同一份 JAR 保留 2.8.4 兼容目标。
 
-## 双版本验证（2026-09-24）
+## 双版本验证（2026-11-30）
 - 2.8.4：lwjgl3ify 2.1.16 / RFB 1.0.11 / Gson 2.10.1。
-- 2.9.0-beta-3：lwjgl3ify 3.0.31 / RFB 1.1.1 / Gson 2.13.2。
-- `src/compatibilityTest` 使用真实版本依赖；`testGtnh284`、`testGtnh29Beta3` 纳入 `check`，每组 6 项；Java 21 与 `-PcompatibilityJavaVersion=25` 两种运行时均通过。基础单元测试 104 项通过。
+- 2.9.2：lwjgl3ify 3.1.0 / RFB 1.1.1 / Gson 2.13.2。
+- `src/compatibilityTest` 使用真实版本依赖；`testGtnh284`、`testGtnh292` 纳入 `check`，各 6 项在 Java 21 和 Java 25 下通过。104 项基础测试通过。
 - 测试覆盖配置加载/默认值/幂等性、JVM 参数转发、RFB 标记、参数捕获、Tweaker 接口、系统类加载器定位与实际 Java 版本分流。详见 `docs/gtnh-compatibility.md`。
-- 保留 2.8.4 编译基线，不升级构建工具，也不打包测试依赖；发布包最高 class major 52。完整两版游戏/服务器验证尚未执行。
+- `elytra.manifest.version` 默认 `2.9.2`。构建工具和生产代码的 Java 8 目标不变；兼容测试依赖不进入模组 JAR。
 
 ## 已实现内容
 
@@ -118,8 +118,8 @@
 - `RestartPopup` 仅在 patcher **真的写了文件**（`Lwjgl3ifyConfigPatcher.APPLIED` / `ServerStartScriptPatcher.PATCHED`）且配置开关为 `true` 时调用；用 `SwingUtilities.invokeLater` 异步弹，不阻塞 preInit；`GraphicsEnvironment.isHeadless()` 检查后才尝试初始化 AWT，所有异常都被吞掉。
 - 由于全部行为都被 `activationLogMessage(...)` 在 preInit 第一行 gate 住（Java ≤ 21 时直接 return），所有 patcher 与弹窗都**仅在 Java 22+ 时**才有机会执行。
 - `build.gradle` 的开发运行参数也包含 `-Djdk.util.jar.version=21`，方便本地 `runClient` / `runServer` 与实际目标保持一致。
-- 构建产物 `jdkjarversion21enforcer-0.6.0.jar` 的 manifest 同时包含 `FMLCorePlugin`、`FMLCorePluginContainsFMLMod: true`、`Premain-Class`、`Agent-Class`、`TweakClass`。**同一份 jar 同时是 mod / CoreMod / Java Agent / LaunchWrapper Tweaker**。
-- 本次本地验证产物：`build/libs/jdkjarversion21enforcer-0.6.0.jar`，发布记录以 GitHub Releases 为准。本轮 `spotlessApply build --offline -PautoUpdateBuildScript=false` 完整通过，无需禁用 Spotless。
+- 构建产物 `jdkjarversion21enforcer-0.6.1.jar` 的 manifest 同时包含 `FMLCorePlugin`、`FMLCorePluginContainsFMLMod: true`、`Premain-Class`、`Agent-Class`、`TweakClass`。**同一份 jar 同时是 mod / CoreMod / Java Agent / LaunchWrapper Tweaker**。
+- 本次发布产物：`build/libs/jdkjarversion21enforcer-0.6.1.jar`，发布记录以 GitHub Releases 为准。
 - `README.md` 引用 `docs/assets/QQ_1777283414511.png` 解释模组诞生原因。
 
 ## 可靠性矩阵

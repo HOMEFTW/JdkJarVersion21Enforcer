@@ -1,10 +1,11 @@
 # TODO 列表
 
 ## 当前计划
+- [x] 2026-11-30：将默认基线升级到 GTNH 2.9.2，保留 2.8.4 兼容测试，完成 Java 21 / 25 验证。
 - [x] 版本升级至 0.6.0，重写 README，完成发布 JAR 与 SHA-256 校验；本次 GitHub 发布沿用用户明确授权。
 - [x] 2026-09-24：同一 JAR 支持 2.8.4 / 2.9.0-beta-3；双版真实启动库的兼容性测试各 6 项，在 Java 21 / 25 均通过，基础测试 104 项通过。
 - [x] 通过本机代理补齐构建工具缓存，`spotlessApply build --offline` 完整通过，上一轮 Spotless 下载限制已解除。
-- [ ] 分别在完整 GTNH 2.8.4 / 2.9.0-beta-3 中确认启动到主菜单、Java 25 自动重启后实际版本 21，以及服务端脚本启动行为。
+- [ ] 分别在完整 GTNH 2.8.4 / 2.9.2 中确认启动到主菜单、Java 25 自动重启后实际版本 21，以及服务端脚本启动行为。
 - [ ] **v0.5.12 e2e**：父进程 log 出现 `[relaunch-cp] discovered N extra entries to prepend onto child -cp:` 其中 **N 是个位数**（之前是 156+） + `[main-args] using LaunchArgsCapture (...)` + 子进程不再报 `Found a duplicate mod` + 进主菜单 + 自检 EFFECTIVE。
 - [ ] **GTNH 官方 RFB 整合包 e2e（v0.5.3）**：第一次启动 → log 看到 `[tweaker] Created config/lwjgl3ify-relauncher.json with -D... pre-filled` + 主对话框（标题 "Configure JVM startup arguments"）→ 点 "Apply & Restart Now" → 子进程 `JarFile.runtimeVersion().feature() == 21`。
 - [ ] **兜底弹窗 e2e**：装好 jar 后在主对话框选 "Skip this time" → 兜底弹窗 "Manual configuration reminder" 出现 → 内容包含 PrismLauncher / HMCL / 等说明。

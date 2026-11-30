@@ -16,7 +16,7 @@ sourceSets {
 
 def supportedPacks = [
     Gtnh284: [pack: '2.8.4', lwjgl3ify: '2.1.16', rfb: '1.0.11', gson: '2.10.1'],
-    Gtnh29Beta3: [pack: '2.9.0-beta-3', lwjgl3ify: '3.0.31', rfb: '1.1.1', gson: '2.13.2']
+    Gtnh292: [pack: '2.9.2', lwjgl3ify: '3.1.0', rfb: '1.1.1', gson: '2.13.2']
 ]
 supportedPacks.each { suffix, versions ->
     def packRuntime = configurations.create("compatibility${suffix}") {
